@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CampusCue — Event Planning Assistant</title>
+<style>
+:root{--ink:#20263a;--muted:#687087;--bg:#f5f6fb;--card:#fff;--accent:#635bdb;--line:#e5e7f0}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px/1.5 system-ui,-apple-system,Segoe UI,sans-serif;color:var(--ink)}
+header{background:#211d48;color:white;padding:24px max(20px,calc((100% - 1050px)/2))}
+header h1{margin:0;font-size:28px}header p{margin:5px 0 0;color:#d8d5ff}
+main{max-width:1050px;margin:24px auto;padding:0 16px}.layout{display:grid;grid-template-columns:330px 1fr;gap:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 3px 14px #2221}
+h2{font-size:18px;margin:0 0 12px}label{display:block;font-weight:650;margin:12px 0 5px}
+input,textarea,select{width:100%;padding:10px;border:1px solid #cfd3e1;border-radius:8px;font:inherit;background:white}
+textarea{min-height:110px;resize:vertical}button{border:0;border-radius:9px;padding:10px 14px;background:var(--accent);color:white;font-weight:700;cursor:pointer;margin:8px 6px 0 0}
+button.secondary{background:#ecebff;color:#39318f}button:disabled{opacity:.5}
+.tabs{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px}.tabs button{background:#eceef6;color:#3e455c}.tabs button.active{background:var(--accent);color:white}
+.stat{display:inline-block;background:#f0efff;color:#433a9b;padding:5px 9px;border-radius:20px;font-size:12px;margin:3px}
+.item{border:1px solid var(--line);border-radius:9px;padding:11px;margin:8px 0}.item strong{display:block}.muted{color:var(--muted);font-size:13px}
+ul{padding-left:20px}.task{display:flex;gap:9px;align-items:flex-start;margin:10px 0}.task input{width:auto;margin-top:5px}
+.notice{background:#fff8e7;border:1px solid #f1d99b;padding:10px;border-radius:9px;color:#73520b;font-size:13px}
+footer{text-align:center;color:var(--muted);font-size:12px;padding:20px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}header{padding:20px}}
+</style>
+</head>
+<body>
+<header><h1>CampusCue</h1><p>AI-powered college event planning and coordination assistant</p></header>
+<main>
+<div class="layout">
+<section>
+<div class="card">
+<h2>Create an event plan</h2>
+<label for="event">Event name</label><input id="event" value="College Cultural Evening">
+<label for="brief">Event brief</label>
+<textarea id="brief">A 2-hour college cultural evening with singing, dance, a fashion walk and a closing group performance. Around 150 attendees. We need a clear schedule, student roles and a basic risk checklist.</textarea>
+<label for="duration">Duration</label><select id="duration"><option>2 hours</option><option>1 hour</option><option>3 hours</option><option>Half day</option></select>
+<label for="people">Expected attendees</label><input id="people" type="number" min="1" value="150">
+<button id="generate">Generate event plan</button>
+<button class="secondary" id="reset">Reset</button>
+<div class="muted" style="margin-top:10px">Demo mode generates a structured sample plan locally. No account or API key required.</div>
+</div>
+<div class="card">
+<h2>Optional AI connection</h2>
+<p class="muted">For a live AI response, paste your Gemini API key. It is used in this browser only. Do not use this approach for a production app; a secure backend is recommended.</p>
+<label for="apikey">Gemini API key</label><input id="apikey" type="password" placeholder="Paste API key (optional)">
+<button class="secondary" id="live">Generate with AI</button>
+<div id="aiStatus" class="muted" aria-live="polite"></div>
+</div>
+</section>
+<section>
+<div class="card">
+<div class="tabs" id="tabs">
+<button class="active" data-tab="overview">Overview</button><button data-tab="run">Run of show</button><button data-tab="roles">Responsibilities</button><button data-tab="risks">Risk check</button><button data-tab="checklist">Checklist</button>
+</div>
+<div id="panel"></div>
+</div>
+<div class="card">
+<h2>Feedback / evaluation notes</h2>
+<p class="muted">Use this section to record genuine feedback from someone who tried the prototype. Do not enter invented feedback.</p>
+<label for="tester">Tester name or initials (optional)</label><input id="tester" placeholder="e.g. Student 1">
+<label for="feedback">What worked / what should improve?</label><textarea id="feedback" placeholder="Enter genuine feedback here..."></textarea>
+<button class="secondary" id="saveFeedback">Save feedback on this device</button>
+<button class="secondary" id="exportFeedback">Export feedback CSV</button>
+<div id="feedbackStatus" class="muted"></div>
+</div>
+</section>
+</div>
+</main>
+<footer>CampusCue student project prototype · Demo data only · Review all plans before using them for a real event.</footer>
+<script>
+const $=id=>document.getElementById(id);
+let plan=null,active='overview',feedbackRows=[];
+const makePlan=()=>{const name=$('event').value.trim()||'College Event',duration=$('duration').value,people=Number($('people').value)||100;
+return {name,duration,people,summary:`A ${duration.toLowerCase()} event for approximately ${people} attendees. Confirm venue capacity, permissions, accessibility and final performer availability before publishing the schedule.`,
+run:[['00:00–00:10','Welcome and opening','Host + cultural team'],['00:10–00:35','Opening performances','Music / dance leads'],['00:35–01:00','Featured performances','Stage manager + performers'],['01:00–01:10','Transition and audience interaction','Hosts + backstage team'],['01:10–01:40','Fashion walk / group segment','Fashion team + stage crew'],['01:40–01:55','Closing group performance','All participating clubs'],['01:55–02:00','Thank-you and exit guidance','Host + volunteers']],
+roles:[['Event lead','Own the run sheet, decisions and escalation.'],['Stage manager','Keep performers ready and coordinate stage transitions.'],['Club representatives','Confirm performer names, music files and arrival times.'],['Backstage team','Manage entry, props, queues and quick changes.'],['Technical team','Test microphones, speakers, playback and backup devices.'],['Front-of-house volunteers','Guide attendees and keep exits clear.']],
+risks:[['Audio or playback failure','Test equipment early; keep offline backup tracks and a spare device.'],['Performer delay','Confirm call times; prepare a short filler segment.'],['Crowding','Check venue capacity; keep aisles and exits unobstructed.'],['Schedule overrun','Assign a timekeeper and agree on transition limits.'],['Medical or safety issue','Identify the campus contact and first-aid point before doors open.']],
+tasks:['Confirm venue booking and permissions','Confirm performers and club representatives','Collect final music / media files','Prepare stage and technical equipment','Brief volunteers and share contact list','Check accessibility, exits and first-aid arrangements','Print or share final running order','Complete sound check and final readiness review']};};
+function render(){if(!plan)plan=makePlan();let p=$('panel'),html='';
+if(active==='overview')html=`<h2>${esc(plan.name)}</h2><span class="stat">${esc(plan.duration)}</span><span class="stat">${plan.people} expected attendees</span><p>${esc(plan.summary)}</p><div class="notice">Planning support only: event leads must verify timings, safety arrangements, venue rules and assigned people.</div><h2 style="margin-top:18px">Suggested outputs</h2><ul><li>Running order</li><li>Role-based responsibilities</li><li>Risk mitigations</li><li>Pre-event checklist</li></ul>`;
+if(active==='run')html='<h2>Run of show</h2>'+plan.run.map(x=>`<div class="item"><strong>${esc(x[0])} · ${esc(x[1])}</strong><span class="muted">${esc(x[2])}</span></div>`).join('');
+if(active==='roles')html='<h2>Responsibilities</h2>'+plan.roles.map(x=>`<div class="item"><strong>${esc(x[0])}</strong>${esc(x[1])}</div>`).join('');
+if(active==='risks')html='<h2>Risk check</h2>'+plan.risks.map(x=>`<div class="item"><strong>${esc(x[0])}</strong>${esc(x[1])}</div>`).join('');
+if(active==='checklist')html='<h2>Pre-event checklist</h2>'+plan.tasks.map((x,i)=>`<label class="task"><input type="checkbox" data-task="${i}"><span>${esc(x)}</span></label>`).join('')+'<button class="secondary" id="export">Export plan as JSON</button>';
+p.innerHTML=html;document.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('active',b.dataset.tab===active));if($('export'))$('export').onclick=exportPlan;}
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function exportPlan(){const a=document.createElement('a'),blob=new Blob([JSON.stringify(plan,null,2)],{type:'application/json'});a.href=URL.createObjectURL(blob);a.download='CampusCue-event-plan.json';a.click();URL.revokeObjectURL(a.href);}
+$('generate').onclick=()=>{plan=makePlan();active='overview';render();};
+$('reset').onclick=()=>{$('event').value='College Cultural Evening';$('people').value=150;$('duration').value='2 hours';plan=makePlan();active='overview';render();};
+$('tabs').onclick=e=>{let b=e.target.closest('[data-tab]');if(b){active=b.dataset.tab;render();}};
+$('saveFeedback').onclick=()=>{let note=$('feedback').value.trim();if(!note){$('feedbackStatus').textContent='Please enter genuine feedback first.';return;}feedbackRows.push({tester:$('tester').value.trim(),feedback:note,date:new Date().toISOString()});$('feedbackStatus').textContent='Saved in this browser session.';$('feedback').value='';};
+$('exportFeedback').onclick=()=>{let rows=[['tester','feedback','date'],...feedbackRows.map(r=>[r.tester,r.feedback,r.date])];let csv=rows.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\\n');let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='CampusCue-feedback.csv';a.click();URL.revokeObjectURL(a.href);};
+$('live').onclick=async()=>{let key=$('apikey').value.trim();if(!key){$('aiStatus').textContent='Add a Gemini API key to use live AI, or use Generate event plan for demo mode.';return;}$('aiStatus').textContent='Connecting to AI…';try{let prompt=`Create an event plan for ${$('event').value}. Brief: ${$('brief').value}. Duration: ${$('duration').value}. Expected attendees: ${$('people').value}. Include summary, run of show, roles, risks and checklist. Return JSON with keys summary, run (array of [time,activity,owner]), roles (array of [role,responsibility]), risks (array of [risk,mitigation]), tasks (array of strings).`;let res=await fetch('https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key='+encodeURIComponent(key),{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({contents:[{parts:[{text:prompt}]}],generationConfig:{responseMimeType:'application/json'}})});if(!res.ok)throw new Error('AI request failed ('+res.status+')');let data=await res.json(),txt=data.candidates?.[0]?.content?.parts?.[0]?.text;if(!txt)throw new Error('No AI response received');let obj=JSON.parse(txt);plan={...makePlan(),...obj,name:$('event').value,duration:$('duration').value,people:Number($('people').value)||100};active='overview';render();$('aiStatus').textContent='AI-generated plan loaded. Review it before use.';}catch(err){$('aiStatus').textContent=err.message+'. You can still use demo mode.';}};
+render();
+</script>
+</body></html>
